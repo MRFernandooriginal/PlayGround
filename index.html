@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#05090d">
+  <meta name="description" content="TITANFORGE: Protocolo Ápice — um jogo de combate entre mechas em 3D, leve e feito para jogar no navegador.">
+  <title>TITANFORGE // Protocolo Ápice</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 3 58 18v28L32 61 6 46V18z' fill='%23080d12' stroke='%2369f5ff' stroke-width='2'/%3E%3Cpath d='m20 22 12-7 12 7v20l-12 7-12-7z' fill='none' stroke='%23ffb457' stroke-width='3'/%3E%3Cpath d='M26 28h12M26 35h8' stroke='%2369f5ff' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene" aria-label="Visão tridimensional do hangar e dos mechas"></canvas>
+    <div class="atmosphere" aria-hidden="true">
+      <div class="vignette"></div>
+      <div class="grain"></div>
+      <div class="scanlines"></div>
+    </div>
+
+    <div id="boot" class="boot">
+      <div class="boot-sigil" aria-hidden="true">
+        <span class="boot-ring"></span>
+        <span class="boot-mark">TF</span>
+      </div>
+      <div class="boot-brand">TITAN<span>FORGE</span></div>
+      <div class="boot-protocol">PROTOCOLO ÁPICE // INICIALIZANDO NÚCLEO</div>
+      <div class="boot-track"><i id="boot-progress"></i></div>
+      <div class="boot-status"><span id="boot-status">SINCRONIZANDO NEURALINK</span><span>2189.11</span></div>
+    </div>
+
+    <header class="topbar">
+      <div class="brand-lockup">
+        <div class="brand-mark"><span>TF</span><i></i></div>
+        <div>
+          <div class="brand-name">TITAN<span>FORGE</span></div>
+          <div class="brand-sub">PROTOCOLO ÁPICE // ORBITAL 07</div>
+        </div>
+      </div>
+      <div class="top-link"><i></i><span>LINK ORBITAL ESTÁVEL</span><b>98.4%</b></div>
+      <div class="top-actions">
+        <button class="icon-btn" id="help-btn" aria-label="Como jogar" title="Como jogar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 1 1 3.4 2.2c-.8.4-1.1 1-1.1 1.8"/><path d="M12 17h.01"/></svg>
+        </button>
+        <button class="icon-btn" id="sound-btn" aria-label="Alternar som" title="Som">
+          <svg class="sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10"/></svg>
+          <svg class="sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="m17 10 4 4m0-4-4 4"/></svg>
+        </button>
+        <button class="icon-btn" id="fullscreen-btn" aria-label="Tela cheia" title="Tela cheia">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="menu" class="screen menu-screen">
+      <aside class="rail-panel">
+        <div class="rail-cap">
+          <span class="cap-index">01</span>
+          <div><strong>ARSENAL</strong><small>UNIDADES DISPONÍVEIS</small></div>
+          <em>06</em>
+        </div>
+        <div class="roster" id="roster-list" role="listbox" aria-label="Selecione seu mecha"></div>
+        <div class="rail-foot">
+          <span class="signal"><i></i> TODOS OS NÚCLEOS ONLINE</span>
+          <span class="rail-fine">SELECIONE UMA UNIDADE</span>
+        </div>
+      </aside>
+
+      <section class="stage" aria-label="Mecha selecionado">
+        <div class="stage-coord stage-coord--tl">SETOR <b>C-07</b><br>DOCA ORBITAL</div>
+        <div class="stage-coord stage-coord--tr"><span>ESCALA</span> 1:24<br><span>GRAVIDADE</span> 0.8G</div>
+        <div class="stage-crosshair" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="stage-callout" aria-hidden="true">
+          <span>NÚCLEO</span><b>ESTÁVEL</b><i></i>
+        </div>
+        <div class="hero-title">
+          <div class="hero-eyebrow"><span id="hero-serial">VX-01</span><i></i><span id="hero-role">ASSALTO</span></div>
+          <h1 id="hero-name">VANGUARD</h1>
+          <p id="hero-tagline">A LÂMINA DA FRONTEIRA</p>
+        </div>
+        <div class="stage-index" aria-hidden="true" id="stage-index">01</div>
+        <div class="stage-hint"><span class="mouse-glyph"></span> ARRASTE NO PALCO PARA INSPECIONAR</div>
+      </section>
+
+      <aside class="loadout-panel">
+        <div class="panel-head">
+          <span class="cap-index">02</span>
+          <div><strong>FICHA TÉCNICA</strong><small>TELEMETRIA DE COMBATE</small></div>
+          <span class="threat" id="threat-badge">AMEAÇA IV</span>
+        </div>
+        <div class="loadout-main">
+          <div class="loadout-heading">
+            <div>
+              <span class="model-code" id="model-code">VX-01 / BLOCK 4</span>
+              <h2 id="loadout-name">VANGUARD</h2>
+            </div>
+            <div class="class-badge" id="class-badge">ASSALTO</div>
+          </div>
+          <p class="loadout-desc" id="loadout-desc">Plataforma equilibrada de linha de frente. Combina mobilidade, blindagem reativa e uma lâmina térmica de curto alcance.</p>
+
+          <div class="stat-grid" id="stat-grid">
+            <div class="stat"><span>POTÊNCIA</span><b id="stat-power">72</b><div><i style="--v:72%"></i></div></div>
+            <div class="stat"><span>BLINDAGEM</span><b id="stat-armor">74</b><div><i style="--v:74%"></i></div></div>
+            <div class="stat"><span>MOBILIDADE</span><b id="stat-mobility">68</b><div><i style="--v:68%"></i></div></div>
+            <div class="stat"><span>SISTEMAS</span><b id="stat-systems">70</b><div><i style="--v:70%"></i></div></div>
+          </div>
+
+          <div class="systems-head"><span>SISTEMAS EMBARCADOS</span><i></i></div>
+          <div class="systems" id="systems-list"></div>
+
+          <div class="difficulty-row">
+            <span class="field-label">INTENSIDADE DA IA</span>
+            <div class="difficulty" id="difficulty-list" role="group" aria-label="Dificuldade">
+              <button data-difficulty="recruit">RECRUTA</button>
+              <button data-difficulty="veteran" class="active">VETERANO</button>
+              <button data-difficulty="ace">ÁPICE</button>
+            </div>
+          </div>
+
+          <div class="opponent-row">
+            <div class="opponent-avatar" id="opponent-avatar"><span>G</span></div>
+            <div><small>PRÓXIMO ALVO SIMULADO</small><strong id="opponent-name">GOLIAS // G-05</strong></div>
+            <span class="opponent-threat" id="opponent-threat">ALTO</span>
+          </div>
+
+          <div class="launch-wrap">
+            <button class="launch-btn" id="launch-btn">
+              <span class="launch-copy"><small>INICIAR</small><strong>COMBATE</strong></span>
+              <span class="launch-meta">OPERAÇÃO<br>VULCANO</span>
+              <span class="launch-arrow" aria-hidden="true">
+                <svg viewBox="0 0 34 18"><path d="M1 9h29M23 2l8 7-8 7"/></svg>
+              </span>
+            </button>
+            <div class="launch-hints"><span><kbd>WASD</kbd> MOVER</span><span><kbd>MOUSE</kbd> MIRAR</span><span><kbd>ESC</kbd> PAUSA</span></div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <section id="hud" class="hud" aria-label="Interface de combate" hidden>
+      <div class="hud-top">
+        <div class="fighter-card fighter-card--player">
+          <div class="fighter-head">
+            <span class="fighter-tag">UNIDADE ALIADA</span>
+            <strong id="hud-player-name">VANGUARD</strong>
+            <span class="fighter-level" id="hud-player-code">VX-01</span>
+          </div>
+          <div class="health-shell">
+            <div class="health-fill" id="player-hp-fill"></div>
+            <div class="health-ticks"></div>
+            <div class="health-shine"></div>
+          </div>
+          <div class="sub-bars">
+            <div class="energy-shell"><i id="player-energy-fill"></i><span class="energy-cap">JATO</span></div>
+            <div class="ult-shell"><i id="player-ult-fill"></i><span class="ult-cap">ÔMEGA</span></div>
+          </div>
+          <div class="health-numbers"><span id="player-hp-text">1250</span><em>/ 1250</em><i id="player-status">SISTEMAS NOMINAIS</i></div>
+        </div>
+
+        <div class="match-center">
+          <div class="match-label"><i></i> SIMULAÇÃO ATIVA <i></i></div>
+          <div class="timer" id="match-timer">02:00</div>
+          <div class="objective">NEUTRALIZE O ALVO</div>
+        </div>
+
+        <div class="fighter-card fighter-card--enemy">
+          <div class="fighter-head">
+            <span class="fighter-tag">ALVO HOSTIL</span>
+            <strong id="hud-enemy-name">GOLIAS</strong>
+            <span class="fighter-level" id="hud-enemy-code">G-05</span>
+          </div>
+          <div class="health-shell">
+            <div class="health-fill" id="enemy-hp-fill"></div>
+            <div class="health-ticks"></div>
+            <div class="health-shine"></div>
+          </div>
+          <div class="sub-bars sub-bars--enemy">
+            <div class="energy-shell"><i id="enemy-energy-fill"></i></div>
+            <div class="threat-meter" id="enemy-threat"><b></b><b></b><b></b><b></b><b></b></div>
+          </div>
+          <div class="health-numbers"><span id="enemy-hp-text">1600</span><em>/ 1600</em><i id="enemy-status">RASTREAMENTO ATIVO</i></div>
+        </div>
+      </div>
+
+      <div id="target-lock" class="target-lock" aria-hidden="true">
+        <i class="tl tl-a"></i><i class="tl tl-b"></i><i class="tl tl-c"></i><i class="tl tl-d"></i>
+        <span class="target-label">ALVO <b id="target-distance">24m</b></span>
+      </div>
+
+      <div class="reticle" id="reticle" aria-hidden="true">
+        <span class="reticle-ring"></span><span class="reticle-dot"></span><i class="r r1"></i><i class="r r2"></i><i class="r r3"></i><i class="r r4"></i>
+        <span class="reticle-state" id="reticle-state">LOCK</span>
+      </div>
+      <div class="hit-marker" id="hit-marker" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="damage-flash" id="damage-flash"></div>
+      <div class="low-health" id="low-health"></div>
+
+      <div class="announcer" id="announcer" aria-live="polite"><small></small><strong></strong></div>
+      <div class="combo" id="combo"><span>COMBO</span><b id="combo-count">4</b><i>ACERTO</i></div>
+
+      <div class="hud-bottom">
+        <div class="pilot-telemetry">
+          <span class="hud-cap">TELEMETRIA</span>
+          <div><span>VEL</span><b id="speed-readout">00</b><small>KM/H</small></div>
+          <div><span>ALT</span><b id="alt-readout">00</b><small>M</small></div>
+          <div><span>ALVO</span><b id="range-readout">00</b><small>M</small></div>
+        </div>
+        <div class="action-status" id="action-status">
+          <div class="action-chip" data-action="primary"><span class="key">LMB</span><i id="cd-primary"></i><strong>RIFLE</strong><small id="weapon-primary-label">VK-7</small></div>
+          <div class="action-chip" data-action="heavy"><span class="key">RMB</span><i id="cd-heavy"></i><strong>PESADO</strong><small id="weapon-heavy-label">LÂMINA</small></div>
+          <div class="action-chip" data-action="ordnance"><span class="key">E</span><i id="cd-ordnance"></i><strong>MÍSSIL</strong><small id="weapon-ordnance-label">ÍRIS</small></div>
+          <div class="action-chip action-chip--ult" data-action="ultimate"><span class="key">Q</span><i id="cd-ultimate"></i><strong>ÔMEGA</strong><small id="weapon-ultimate-label">PRONTO</small></div>
+        </div>
+        <div class="control-hints">
+          <span><kbd>SHIFT</kbd> DASH</span><span><kbd>ESPAÇO</kbd> JATO</span><span><kbd>TAB</kbd> TRAVA</span>
+        </div>
+      </div>
+
+      <button class="pause-btn" id="pause-btn" aria-label="Pausar">
+        <svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>
+      </button>
+
+      <div id="touch-ui" class="touch-ui" hidden>
+        <div class="touch-stick" id="move-stick"><span class="stick-ring"></span><span class="stick-knob"></span><small>MOVER</small></div>
+        <div class="look-zone" id="look-zone"></div>
+        <div class="look-hint"><span>◌</span> ARRASTE PARA MIRAR</div>
+        <div class="touch-actions">
+          <button class="touch-btn touch-btn--ult" id="btn-ult" aria-label="Ataque ômega"><i class="ult-ring"></i><strong>ÔMEGA</strong></button>
+          <button class="touch-btn touch-btn--dash" id="btn-dash" aria-label="Dash"><strong>DASH</strong></button>
+          <button class="touch-btn touch-btn--missile" id="btn-missile" aria-label="Mísseis"><strong>MÍSSIL</strong></button>
+          <button class="touch-btn touch-btn--heavy" id="btn-heavy" aria-label="Ataque pesado"><strong>PESADO</strong></button>
+          <button class="touch-btn touch-btn--boost" id="btn-boost" aria-label="Jato"><strong>JATO</strong></button>
+          <button class="touch-btn touch-btn--fire" id="btn-fire" aria-label="Atirar"><span></span><strong>FOGO</strong></button>
+          <button class="touch-btn touch-btn--lock" id="btn-lock" aria-label="Alternar trava"><strong>TRAVA</strong></button>
+        </div>
+      </div>
+    </section>
+
+    <div id="overlay" class="overlay" hidden>
+      <div class="overlay-frame"></div>
+      <div class="overlay-card" id="overlay-card">
+        <div class="overlay-kicker" id="overlay-kicker">SISTEMA</div>
+        <h2 id="overlay-title">PAUSA</h2>
+        <p id="overlay-subtitle">SIMULAÇÃO SUSPENSA</p>
+        <div class="overlay-content" id="overlay-content"></div>
+        <div class="overlay-actions" id="overlay-actions"></div>
+        <div class="overlay-corner overlay-corner--tl"></div>
+        <div class="overlay-corner overlay-corner--br"></div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status"></div>
+    <div id="orientation" class="orientation">
+      <div class="ori-icon"><span></span></div>
+      <strong>GIRE O DISPOSITIVO</strong>
+      <p>Para uma experiência de combate completa, use o modo paisagem.</p>
+      <button id="ori-close">CONTINUAR ASSIM</button>
+    </div>
+  </div>
+
+  <script type="module" src="game.js"></script>
+</body>
+</html>
